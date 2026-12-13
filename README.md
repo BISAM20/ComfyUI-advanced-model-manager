@@ -27,6 +27,9 @@ A powerful model browser, downloader and manager built directly into ComfyUI. Br
 
 How the node has developed since its first release, newest first. Dates are from the commit history.
 
+### 1.0.19 — Toolbar button update · 2026-12-13
+- The **Model Downloader** button now uses ComfyUI's official extension API, so it appears in the new top bar and no longer loads deprecated files
+
 ### 1.0.18 — File Manager and security fixes · 2026-12-13
 - **Security:** file and folder names sent to the server are now checked, so downloads, deletes, moves and "open folder" stay inside the model folders
 - **Security:** only model and workflow files can be downloaded, and the HuggingFace token is only sent to HuggingFace
