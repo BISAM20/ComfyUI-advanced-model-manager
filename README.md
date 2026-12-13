@@ -143,6 +143,13 @@ Search filenames across repos without any prebuilt index — the query narrows t
 
 ---
 
+### 🗂 File Manager — organise models without leaving ComfyUI
+Browse your folders in a tree, make subfolders such as `loras/styles/anime`, and rename, move or delete from the buttons on each row. Tick several files to move or delete them together, or drag them onto a folder. See [File Manager](#file-manager-) for details.
+
+![File Manager](docs/screenshot_file_manager.png)
+
+---
+
 ## 🚀 Installation
 
 ### Option 1 — ComfyUI Manager (Recommended)
