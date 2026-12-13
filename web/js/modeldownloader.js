@@ -2011,7 +2011,8 @@ class ModelDownloaderDialog {
                     dlBtn.disabled=true; dlBtn.textContent="⏳…";
                     dlBtn.style.opacity="0.5";
                     try {
-                        await this.startDownload(f);
+                        const d = await this.startDownload(f);
+                        if (d.error) throw new Error(d.error);
                         // re-render so the row immediately switches to progress+stop view
                         this._rerender();
                     } catch(e) {
