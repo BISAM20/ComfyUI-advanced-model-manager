@@ -30,6 +30,7 @@ from .model_manager import (
     get_folder_bases,
     list_model_folder_targets,
 )
+from .file_manager_routes import setup_file_manager_routes
 from .link_resolver import resolve_link
 from .workflow_models import extract_workflow_models, fetch_workflow
 
@@ -394,6 +395,7 @@ def setup_routes():
         app.router.add_get   ("/modeldownloader/move_status/{task_id}",       handle_move_status)
         app.router.add_delete("/modeldownloader/move/{task_id}",              handle_cancel_move)
         app.router.add_get   ("/modeldownloader/folder_targets",              handle_folder_targets)
+        setup_file_manager_routes(app)
 
         print("[ModelDownloader] Routes registered.")
     except Exception as e:

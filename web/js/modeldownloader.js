@@ -5,6 +5,7 @@
  *   📁 Repository  — repos grouped by author
  *   🏷️ By Model    — all repos flat, sorted latest-first, with family badges
  *   📋 Workflows   — HuggingFace + GitHub workflow JSON files
+ *   🗂 File Manager — create, rename, move and delete files and folders
  *
  * Search searches BOTH repo names AND file names across all loaded repos.
  * "Search HuggingFace" button triggers a live HF text search.
@@ -12,6 +13,7 @@
 
 import { app } from "/scripts/app.js";
 import { api } from "/scripts/api.js";
+import { FileManagerView } from "./file_manager.js";
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
@@ -97,7 +99,7 @@ const DEST_FOLDERS = ["diffusion_models","checkpoints","text_encoders","clip_vis
                       "diffusers","workflows"];
 
 const MODE_REPO = "repo", MODE_MODEL = "model", MODE_WORKFLOW = "workflow",
-      MODE_LOCAL = "local", MODE_WFMODELS = "wfmodels";
+      MODE_LOCAL = "local", MODE_WFMODELS = "wfmodels", MODE_FILES = "files";
 
 const WF_GRAPH_KEY = "__graph__";
 
@@ -187,6 +189,19 @@ class ModelDownloaderDialog {
         this._buildBody();
         this._buildDlBar();
 
+        this.fileManager = new FileManagerView({
+            ui: {el, btn, fmt},
+            leftList: this.leftList,
+            content: this.fileListEl,
+            getQuery: () => S.searchQuery,
+            isActive: () => S.browseMode === MODE_FILES,
+            onChanged: async () => {
+                await this._refreshLocal();
+                S.folderTargets = null;           // folders may have changed
+                await app.refreshComboInNodes?.(); // update model dropdowns
+            },
+        });
+
         this.overlay.appendChild(this.dialog);
         document.body.appendChild(this.overlay);
 
@@ -225,6 +240,7 @@ class ModelDownloaderDialog {
         addOpt(this.modeSelect, MODE_WORKFLOW, "📋 Workflows");
         addOpt(this.modeSelect, MODE_WFMODELS, "🧩 Workflow Models");
         addOpt(this.modeSelect, MODE_LOCAL,    "💾 Downloaded");
+        addOpt(this.modeSelect, MODE_FILES,    "🗂 File Manager");
         this.modeSelect.addEventListener("change",async()=>{
             S.browseMode = this.modeSelect.value;
             S.selectedRepo = null;
@@ -233,7 +249,14 @@ class ModelDownloaderDialog {
             S.githubWorkflowFiles = null;
             S.workflowModelFiles = null;
             S.wfSelected = null;
-            if (S.browseMode === MODE_WFMODELS) {
+            this.searchInput.placeholder = S.browseMode === MODE_FILES
+                ? "🔍  Filter this folder…" : "🔍  Filter repos…";
+            if (S.browseMode === MODE_FILES) {
+                this.leftList.innerHTML = "";
+                this.fileListEl.innerHTML = "";
+                this._showPlaceholder(false);
+                await this.fileManager.reload();
+            } else if (S.browseMode === MODE_WFMODELS) {
                 await this._loadTemplateIndex();
                 this._renderLeft();
                 this._showPlaceholder(true);
@@ -796,7 +819,9 @@ class ModelDownloaderDialog {
         S.fileSearchResults = null;
         this._renderLeft();
 
-        if (S.browseMode === MODE_LOCAL && S.localCategory)
+        if (S.browseMode === MODE_FILES)
+            this.fileManager.render();
+        else if (S.browseMode === MODE_LOCAL && S.localCategory)
             this._renderLocalFiles(S.localCategory);
         else if (S.browseMode === MODE_WFMODELS && S.workflowModelFiles)
             this._renderWorkflowModels(S.workflowModelFiles);
@@ -877,6 +902,7 @@ class ModelDownloaderDialog {
         else if (S.browseMode===MODE_WORKFLOW) this._renderWorkflowSources();
         else if (S.browseMode===MODE_WFMODELS) this._renderWorkflowSourcesList();
         else if (S.browseMode===MODE_LOCAL)    this._renderLocalLeft();
+        else if (S.browseMode===MODE_FILES)    this.fileManager.renderTree();
     }
 
     /** Left panel for file search: repos that contain matching files */
@@ -2104,6 +2130,7 @@ class ModelDownloaderDialog {
                 this._applyLocalFlagsToList(S.workflowModelFiles);
             this._rerender();
             this._renderDlBar();
+            if (S.browseMode === MODE_FILES) this.fileManager.reload();
             return;
         }
         try {
@@ -2154,10 +2181,12 @@ class ModelDownloaderDialog {
         this.visible=true;
         this.loadAll();
         this._renderDlBar();
+        if (S.browseMode === MODE_FILES) this.fileManager.reload();
     }
 
     hide() {
         this._closeFolderPicker();   // it lives on document.body, not in the dialog
+        this.fileManager.closeModals();
         this.overlay.style.display="none";
         this.visible=false;
     }
