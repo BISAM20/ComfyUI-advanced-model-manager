@@ -2201,39 +2201,33 @@ const getDialog=()=>{ if(!_dlg) _dlg=new ModelDownloaderDialog(); return _dlg; }
 app.registerExtension({
     name:"ComfyUI.ModelDownloader",
 
+    // The button in ComfyUI's top bar (official extension API)
+    actionBarButtons: [{
+        icon: "pi pi-download",
+        label: "Model Downloader",
+        tooltip: "Model Downloader (Ctrl+Shift+M)",
+        onClick: () => getDialog().show(),
+    }],
+
     async setup() {
-        try {
-            const {ComfyButton}      = await import("/scripts/ui/components/button.js");
-            const {ComfyButtonGroup} = await import("/scripts/ui/components/buttonGroup.js");
-            const grp=new ComfyButtonGroup(
-                new ComfyButton({
-                    icon:"download",
-                    action:()=>getDialog().show(),
-                    tooltip:"Model Downloader (Ctrl+Shift+M)",
-                    content:"Model Downloader",
-                    classList:"comfyui-button comfyui-menu-mobile-collapse",
-                }).element
-            );
+        // The old floating menu has no action bar, so it gets its own button.
+        // It stays hidden when the new interface is in use.
+        const attach=()=>{
             const menu=document.querySelector(".comfy-menu");
-            if (menu) { menu.append(document.createElement("hr")); menu.append(grp.element); }
-        } catch(_) {
-            const attach=()=>{
-                const menu=document.querySelector(".comfy-menu");
-                if (!menu) { setTimeout(attach,600); return; }
-                const b=document.createElement("button");
-                b.textContent="📥 Model Downloader";
-                b.title="Open Model Downloader (Ctrl+Shift+M)";
-                Object.assign(b.style,{
-                    margin:"4px 0",padding:"6px 10px",width:"100%",
-                    background:"linear-gradient(135deg,#0f3460,#16213e)",
-                    border:"1px solid #1a5276",borderRadius:"8px",
-                    color:"#7ec8e3",cursor:"pointer",fontWeight:"700",fontSize:"12px",
-                });
-                b.addEventListener("click",()=>getDialog().show());
-                menu.appendChild(b);
-            };
-            attach();
-        }
+            if (!menu) { setTimeout(attach,600); return; }
+            const b=document.createElement("button");
+            b.textContent="📥 Model Downloader";
+            b.title="Open Model Downloader (Ctrl+Shift+M)";
+            Object.assign(b.style,{
+                margin:"4px 0",padding:"6px 10px",width:"100%",
+                background:"linear-gradient(135deg,#0f3460,#16213e)",
+                border:"1px solid #1a5276",borderRadius:"8px",
+                color:"#7ec8e3",cursor:"pointer",fontWeight:"700",fontSize:"12px",
+            });
+            b.addEventListener("click",()=>getDialog().show());
+            menu.appendChild(b);
+        };
+        attach();
         document.addEventListener("keydown",e=>{
             if(e.ctrlKey&&e.shiftKey&&e.key==="M"){
                 e.preventDefault();
