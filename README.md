@@ -16,6 +16,7 @@ A powerful model browser, downloader and manager built directly into ComfyUI. Br
 | ⬇️ **One-click download** | Files go straight to the correct ComfyUI model subfolder automatically |
 | 📋 **Workflow browser** | Browse and download ComfyOrg + Kijai example workflow JSONs from GitHub |
 | 💾 **Downloaded tab** | See every model you have installed, delete files, open folders |
+| 🗂 **File Manager** | Create, rename, move and delete files and folders, with drag and drop (Linux and Windows) |
 | 🌐 **HuggingFace live search** | Search HuggingFace directly to discover repos that aren't tracked |
 | 📊 **Node widget** | Shows live model counts (Diffusion, Text Encoders, VAE, LoRAs) on the graph node |
 | ⌨️ **Keyboard shortcut** | `Ctrl + Shift + M` to open/close the panel from anywhere |
@@ -177,6 +178,29 @@ Search also matches **old folder aliases**, so habits still work: typing `unet` 
 - Moving onto a different drive (e.g. a path from `extra_model_paths.yaml`) is necessarily a copy, so progress is shown in the row. The original is only deleted once the copy has fully landed, and an interrupted or cancelled move leaves your source file untouched with no partial file at the destination.
 - If a file of the same name already exists at the destination, the move is refused rather than overwriting it.
 - Files kept in subfolders (`models/loras/flux/mylora.safetensors`) can be moved and deleted like any other.
+
+### File Manager (🗂)
+
+Switch **Browse by** to **🗂 File Manager** to organise your files on Linux or Windows without leaving ComfyUI.
+
+- **Browse** the folder tree on the left, or click folders and the path at the top. The search box filters the current folder.
+- **➕ New folder** creates a folder where you are.
+- **✏️ Rename** files and folders.
+- **➜ Move** with the button, or drag items onto a folder in the list, the tree or the path. Tick several boxes to move or delete them together.
+- **🗑 Delete** shows how many files and how much data will be removed before you confirm. Deletion is permanent.
+
+**What you can manage.** `models/` (including all subfolders), `input/`, `output/`, your workflows folder, and model folders outside ComfyUI configured in `extra_model_paths.yaml`. Code folders such as `custom_nodes/` are not accessible.
+
+**Safety.**
+
+- Folders ComfyUI depends on (`loras`, `checkpoints`, `vae`, …) are locked 🔒. You can work freely inside them.
+- Nothing is ever overwritten: a move or rename onto an existing name is refused.
+- Moving to another drive is a copy with progress and a Cancel button; the original is removed only after the copy completes.
+- Symlinked folders can be browsed. Renaming, moving or deleting a link affects the link, not its target.
+
+**Good to know.** Model dropdowns show subfolders as part of the name (`flux/mylora.safetensors`), so workflows that used the old name need the model selected again. A new top-level folder inside `models/` is only listed by a loader if a node or `extra_model_paths.yaml` registers it — to organise models, create subfolders inside `loras/`, `checkpoints/` and so on.
+
+> ⚠️ Anyone who can open your ComfyUI page can use the file manager. If you run ComfyUI with `--listen` or on a cloud machine, keep it behind a firewall, VPN or authentication.
 
 ### Category Filter
 Use the **All Categories** dropdown to filter the repo list and search results to a specific type: Checkpoints, LoRAs, VAE, Text Encoders, Upscalers, etc.
