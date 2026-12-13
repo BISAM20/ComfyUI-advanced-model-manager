@@ -20,7 +20,6 @@ from .model_manager import (
     search_files_across_repos,
     search_hf,
     get_models_dir,
-    get_folder_paths_for,
     get_workflows_dir,
     get_local_model_size,
     delete_local_model,
@@ -29,10 +28,19 @@ from .model_manager import (
     cancel_move,
     get_folder_bases,
     list_model_folder_targets,
+    locate_for_display,
 )
 from .file_manager_routes import setup_file_manager_routes
 from .link_resolver import resolve_link
 from .workflow_models import extract_workflow_models, fetch_workflow
+
+
+def _not_json(request: web.Request) -> web.Response:
+    """Another website can send a plain form or text POST to ComfyUI without
+    asking. It cannot send application/json, so require that on every POST."""
+    if request.content_type != "application/json":
+        return web.json_response({"error": "Expected a JSON body"}, status=400)
+    return None
 
 
 async def handle_list_repos(request: web.Request) -> web.Response:
@@ -87,6 +95,8 @@ async def handle_move_model(request: web.Request) -> web.Response:
     Starts a background move and returns a task id. Problems the user can fix
     (missing file, name already taken) come back as a 400 straight away.
     """
+    if (bad := _not_json(request)) is not None:
+        return bad
     try:
         body = await request.json()
     except Exception:
@@ -142,6 +152,8 @@ async def handle_models_dir(request: web.Request) -> web.Response:
 
 
 async def handle_start_download(request: web.Request) -> web.Response:
+    if (bad := _not_json(request)) is not None:
+        return bad
     try:
         body         = await request.json()
         repo_id      = body["repo_id"]
@@ -167,6 +179,8 @@ async def handle_resolve_link(request: web.Request) -> web.Response:
     Recognises a pasted HuggingFace / GitHub / direct link and returns
     the file(s) behind it with the ComfyUI folder each belongs in.
     """
+    if (bad := _not_json(request)) is not None:
+        return bad
     try:
         body = await request.json()
     except Exception:
@@ -188,6 +202,8 @@ async def handle_workflow_models(request: web.Request) -> web.Response:
     {"url": "..."} to load one (a /templates/<name>.json path, or any link).
     Returns the model files that workflow needs, with download URLs.
     """
+    if (bad := _not_json(request)) is not None:
+        return bad
     try:
         body = await request.json()
     except Exception:
@@ -297,33 +313,22 @@ async def handle_open_folder(request: web.Request) -> web.Response:
     if not folder_name:
         return web.json_response({"error": "Missing folder"}, status=400)
 
-    if folder_name == "workflows":
-        target_dir = get_workflows_dir()
-    else:
-        # Use the first configured path, but if a specific file is requested
-        # find whichever path it actually lives in.
-        paths = get_folder_paths_for(folder_name)
-        target_dir = paths[0]
-        if filename:
-            for p in paths:
-                if (p / filename).exists():
-                    target_dir = p
-                    break
-
-    if not target_dir.exists():
-        return web.json_response({"error": f"Folder not found: {target_dir}"}, status=404)
+    try:
+        target_dir, target_file = locate_for_display(folder_name, filename)
+    except ValueError as e:
+        return web.json_response({"error": str(e)}, status=404)
 
     folder_path = str(target_dir)
     try:
         system = platform.system()
         if system == "Windows":
-            if filename:
-                subprocess.Popen(["explorer", "/select,", str(target_dir / filename)])
+            if target_file:
+                subprocess.Popen(["explorer", "/select,", str(target_file)])
             else:
                 subprocess.Popen(["explorer", folder_path])
         elif system == "Darwin":
-            if filename:
-                subprocess.Popen(["open", "-R", str(target_dir / filename)])
+            if target_file:
+                subprocess.Popen(["open", "-R", str(target_file)])
             else:
                 subprocess.Popen(["open", folder_path])
         else:
@@ -348,14 +353,16 @@ async def handle_open_folder(request: web.Request) -> web.Response:
                 gui_env.setdefault("DBUS_SESSION_BUS_ADDRESS",
                                    f"unix:path=/run/user/{uid}/bus")
 
-            file_path_str = str(target_dir / filename) if filename else folder_path
+            # Only commands that select a file may receive one: given a file,
+            # nemo and xdg-open would open it with its default program.
+            commands = [["nemo", folder_path], ["xdg-open", folder_path]]
+            if target_file:
+                commands = [["nautilus", "--select", str(target_file)],
+                            ["dolphin", "--select", str(target_file)]] + commands
+            else:
+                commands = [["nautilus", folder_path], ["dolphin", folder_path]] + commands
             launched = False
-            for fm_cmd in [
-                ["nautilus", "--select", file_path_str],
-                ["dolphin", "--select", file_path_str],
-                ["nemo", file_path_str],
-                ["xdg-open", folder_path],
-            ]:
+            for fm_cmd in commands:
                 try:
                     subprocess.Popen(fm_cmd, env=gui_env)
                     launched = True

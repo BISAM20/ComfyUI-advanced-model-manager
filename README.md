@@ -27,7 +27,9 @@ A powerful model browser, downloader and manager built directly into ComfyUI. Br
 
 How the node has developed since its first release, newest first. Dates are from the commit history.
 
-### 1.0.18 (not yet released) — File Manager · 2026-12-13
+### 1.0.18 — File Manager and security fixes · 2026-12-13
+- **Security:** file and folder names sent to the server are now checked, so downloads, deletes, moves and "open folder" stay inside the model folders
+- **Security:** only model and workflow files can be downloaded, and the HuggingFace token is only sent to HuggingFace
 - **New 🗂 File Manager:** create, rename, move and delete files and folders, with multi-select and drag and drop, on Linux and Windows
 - Folders ComfyUI depends on are locked, and nothing is ever overwritten
 

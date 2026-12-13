@@ -310,6 +310,12 @@ def repo_taxonomy(repo_id: str) -> str:
 
 MODEL_EXTENSIONS    = {".safetensors", ".ckpt", ".pt", ".pth", ".bin", ".gguf", ".ggml"}
 WORKFLOW_EXTENSIONS = {".json"}
+# File types the downloader may write. Deliberately nothing that can be executed
+# as code, such as .py
+DOWNLOAD_EXTENSIONS = MODEL_EXTENSIONS | {".sft", ".onnx"}
+
+# Folder types that hold code or settings, never something to manage from the UI
+BLOCKED_FOLDERS = {"custom_nodes", "configs"}
 
 FOLDER_MAP = [
     ("diffusion_models", "diffusion_models"),
@@ -482,8 +488,8 @@ def url_headers(url: str) -> dict:
     Chosen by hostname so the HuggingFace token is only ever sent to
     HuggingFace, never to whatever host a pasted link happens to name.
     """
-    host = (urlparse(url).netloc or "").lower()
-    if host.endswith("huggingface.co") or host.endswith("hf.co"):
+    host = (urlparse(url).hostname or "").lower()
+    if any(host == h or host.endswith("." + h) for h in ("huggingface.co", "hf.co")):
         return _hf_headers()
     return {}
 
@@ -882,6 +888,28 @@ def get_models_dir() -> Path:
         return Path(__file__).parent.parent.parent / "models"
 
 
+def check_folder(folder: str) -> str:
+    """Reject a folder name from a request that could lead outside the model
+    folders. Subfolders written as "loras/flux" are allowed."""
+    parts = folder.split("/") if isinstance(folder, str) else [""]
+    for part in parts:
+        if part in ("", ".", "..") or any(c in part for c in ("\\", ":", "\0")):
+            raise ValueError(f"Invalid folder name: {folder!r}")
+    # rstrip: Windows treats "custom_nodes." and "custom_nodes " as the same folder
+    if parts[0].rstrip(". ").lower() in BLOCKED_FOLDERS:
+        raise ValueError(f"'{parts[0]}' is not a model folder.")
+    return folder
+
+
+def safe_filename(filename: str) -> str:
+    """A bare file name, with nothing that could place it in another folder."""
+    if (not isinstance(filename, str) or filename in ("", ".", "..")
+            or any(c in filename for c in ("/", "\\", "\0"))
+            or (os.name == "nt" and ":" in filename)):
+        raise ValueError(f"Invalid file name: {filename!r}")
+    return filename
+
+
 def get_folder_paths_for(folder_name: str) -> list[Path]:
     """Return all configured paths for a ComfyUI folder type.
 
@@ -925,7 +953,7 @@ def scan_local_models() -> dict[str, list[str]]:
             if d.is_dir():
                 folder_names.add(d.name)
 
-    for folder_name in folder_names:
+    for folder_name in folder_names - BLOCKED_FOLDERS:
         files: list[str] = []
         for path in get_folder_paths_for(folder_name):
             if path.exists():
@@ -1045,7 +1073,7 @@ def get_folder_bases(folder: str) -> list[Path]:
     """Every directory a given ComfyUI folder type can live in."""
     if folder == "workflows":
         return [get_workflows_dir()]
-    return get_folder_paths_for(folder)
+    return get_folder_paths_for(check_folder(folder))
 
 
 def locate_local_file(folder: str, filename: str) -> Optional[Path]:
@@ -1080,6 +1108,20 @@ def locate_local_file(folder: str, filename: str) -> Optional[Path]:
                 if candidate.is_file() and _is_within(candidate, base):
                     return candidate
     return None
+
+
+def locate_for_display(folder: str, filename: str = "") -> tuple[Path, Optional[Path]]:
+    """(directory, file) to show in the OS file manager. Only real folders and
+    files inside the model folders are ever returned."""
+    if filename:
+        found = locate_local_file(folder, filename)
+        if found is None:
+            raise ValueError(f"'{filename}' was not found in {folder}.")
+        return found.parent, found
+    for base in get_folder_bases(folder):
+        if base.is_dir():
+            return base, None
+    raise ValueError(f"Folder not found: {folder}")
 
 
 def delete_local_model(folder: str, filename: str) -> bool:
@@ -1258,8 +1300,15 @@ def start_download(repo_id: str, filepath: str,
                    direct_url: Optional[str] = None) -> str:
     task_id = str(uuid.uuid4())
 
-    dest_dir = get_workflows_dir() if local_folder == "workflows" else \
-               get_folder_paths_for(local_folder)[0]
+    safe_filename(filename)
+    allowed = WORKFLOW_EXTENSIONS if local_folder == "workflows" else DOWNLOAD_EXTENSIONS
+    if Path(filename).suffix.lower() not in allowed:
+        raise ValueError(f"'{filename}' cannot be saved to {local_folder}: allowed types "
+                         f"are {', '.join(sorted(allowed))}.")
+    if direct_url and urlparse(str(direct_url)).scheme not in ("http", "https"):
+        raise ValueError("Only http(s) links can be downloaded.")
+
+    dest_dir = get_folder_bases(local_folder)[0]
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest_path = dest_dir / filename
 
