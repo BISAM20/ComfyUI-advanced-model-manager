@@ -23,6 +23,82 @@ A powerful model browser, downloader and manager built directly into ComfyUI. Br
 
 ---
 
+## 🕒 Version History
+
+How the node has developed since its first release, newest first. Dates are from the commit history.
+
+### 1.0.18 (not yet released) — File Manager · 2026-12-13
+- **New 🗂 File Manager:** create, rename, move and delete files and folders, with multi-select and drag and drop, on Linux and Windows
+- Folders ComfyUI depends on are locked, and nothing is ever overwritten
+
+### 1.0.17 — Browsing without `huggingface_hub` · 2026-09-19
+- Repo and file lists now come from the HuggingFace REST API, so missing `huggingface_hub` no longer leaves only the pinned repos showing
+
+### 1.0.16 — Safer cache upgrade · 2026-09-19
+- The repo cache has a new filename, so a ComfyUI still running older code cannot break the panel
+
+### 1.0.15 — Simpler, faster file search · 2026-09-19
+- Removed the background search index; searching now loads only the matching repos and takes seconds
+- Fixed an outdated cache hiding newly tracked authors
+
+### 1.0.14 — Non-blocking Refresh · 2026-09-19
+- Refresh returns as soon as the repo list is updated, while indexing continues in the background with progress and a stop link
+
+### 1.0.13 — New models show up again · 2026-09-19
+- The repo list now expires every six hours instead of being cached forever
+- Every Lightricks repo is tracked, including the LTX-2.5 family
+- Rebuilding the list is much faster
+
+### 1.0.12 — Civitai support removed · 2026-07-28
+- Removed the Civitai integration added in 1.0.9, while investigating releases stuck in review on the Comfy Registry
+- Paste Link still handles HuggingFace, GitHub and direct URLs
+
+### 1.0.11 — Workflow Models · 2026-07-28
+- **New 🧩 Workflow Models tab:** download every model a template or your open graph needs, including models inside subgraphs
+
+### 1.0.10 — Move files · 2026-07-28
+- **New "Move to…"** button in the Downloaded tab, with a searchable folder picker
+- Fixed the Downloaded tab opening empty, and files in subfolders not being deletable
+
+### 1.0.9 — Paste Link · 2026-07-28
+- **New 🔗 Paste Link:** download from HuggingFace, GitHub, Civitai or any direct URL into the right folder
+- Access tokens are only sent to the site they belong to
+- Clearer error messages when a download fails
+
+### 1.0.8 — Extra model paths · 2026-03-30
+- Folders from `extra_model_paths.yaml` are used for scanning, downloading, deleting and opening
+- Updated the tracked Lightricks repo to LTX-2.3
+
+### 1.0.7 — Faster startup · 2026-03-20
+- The repo list is saved to disk and loads instantly
+- The search box filters locally, with no API calls while typing
+
+### 1.0.6 — Rate limit handling · 2026-03-20
+- Slowed the search indexer and added a retry when HuggingFace rate limits a request
+
+### 1.0.5 — FLUX repos · 2026-03-20
+- Added the black-forest-labs repos, including the FLUX.1 and FLUX.2 klein series
+
+### 1.0.4 · 2026-03-20
+- Version bump only
+
+### 1.0.3 — Kijai and Comfy-Org repos · 2026-03-20
+- Pinned their repos so they appear even without an `HF_TOKEN`
+
+### 1.0.2 · 2026-03-20
+- Updated the workflow source descriptions
+
+### 1.0.1 — More workflows · 2026-03-20
+- Added comfy-org example workflows and more Kijai wrapper repos
+- Expanded the README with screenshots
+
+### 1.0.0 — Initial release · 2026-03-19
+- Browse HuggingFace repos, search files and download models into the right ComfyUI folder
+- Browse example workflows from GitHub
+- Downloaded tab, graph node with model counts and `Ctrl + Shift + M` shortcut
+
+---
+
 ## 🖼️ Screenshots
 
 ### Browse Repositories — newest models first
